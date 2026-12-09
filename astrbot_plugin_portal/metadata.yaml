@@ -1,0 +1,8 @@
+name: astrbot_plugin_portal
+display_name: ForgeDeck 门户
+author: forgedeck
+version: 0.4.1
+desc: 查询 ForgeDeck 门户（套餐水位含 GLM 高占用预警/今日用量/工单动态带项目名/每日工单摘要），支持建单（默认项目可配）、事件播报（含评论 @提及）与每日摘要推送。数据来自门户 REST API。
+short_desc: ForgeDeck 门户查询、建单与每日摘要
+repo: ""
+astrbot_version: ">=3.4.0"

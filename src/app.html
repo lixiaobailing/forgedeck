@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.svg" />
+		<!-- 手机端：viewport-fit=cover 配合安全区（刘海/底部指示条）；主题色与门户深色底一致 -->
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#0b0d10" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<meta name="apple-mobile-web-app-title" content="ForgeDeck" />
+		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/icons/apple-touch-icon.png" />
+			<script>
+				// 客户端错误提示（清单 安10）：默认只给一条提示条，堆栈进服务端日志；
+				// 要当场看详情就开调试——地址栏加 ?debug=1，或 localStorage.setItem("fd_debug","1")。
+				(function () {
+					function debugOn() {
+						try {
+							if (localStorage.getItem("fd_debug") === "1") return true;
+						} catch (e) {}
+						return /[?&]debug=1/.test(location.search);
+					}
+					// 调试浮层：完整堆栈落在页面上（只在调试开启时出现）
+					function dump(msg) {
+						var el = document.getElementById("err-dump");
+						if (!el) {
+							el = document.createElement("pre");
+							el.id = "err-dump";
+							el.style.cssText =
+								"position:fixed;left:8px;right:8px;bottom:8px;max-height:38vh;overflow:auto;z-index:9999;background:#3b0d0d;color:#ffb4b4;padding:8px;font:11px/1.5 monospace;white-space:pre-wrap;border-radius:8px;border:1px solid #7f1d1d";
+							// 关闭按钮：手机上没有刷新键，不给关闭会一直挡着下半屏
+							var close = document.createElement("button");
+							close.type = "button";
+							close.textContent = "✕ 关闭";
+							close.setAttribute(
+								"style",
+								"position:sticky;top:0;float:right;margin:-4px -4px 0 8px;padding:4px 8px;border-radius:6px;border:1px solid #7f1d1d;background:#5b1414;color:#ffd0d0;font:12px sans-serif;cursor:pointer"
+							);
+							close.onclick = function () {
+								var n = document.getElementById("err-dump");
+								if (n) n.remove();
+							};
+							el.appendChild(close);
+							document.body.appendChild(el);
+						}
+						// 文本节点追加在关闭按钮之后，按钮始终 sticky 可点
+						el.appendChild(document.createTextNode("[客户端错误] " + msg + "\n\n"));
+					}
+					// 提示条：一句话 + 关闭，不展示堆栈（游客也看得到，不能当成调试台）
+					function note(cnt) {
+						var el = document.getElementById("err-note");
+						if (!el) {
+							el = document.createElement("div");
+							el.id = "err-note";
+							el.setAttribute("role", "status");
+							el.style.cssText =
+								"position:fixed;right:8px;bottom:8px;z-index:9999;max-width:min(420px,92vw);padding:8px 10px;border-radius:8px;border:1px solid #7f1d1d;background:#3b0d0d;color:#ffb4b4;font:12px/1.5 sans-serif";
+							var close = document.createElement("button");
+							close.type = "button";
+							close.textContent = "✕";
+							close.setAttribute("aria-label", "关闭提示");
+							close.style.cssText =
+								"float:right;margin-left:8px;padding:0 4px;border:0;background:transparent;color:#ffd0d0;font:13px sans-serif;cursor:pointer";
+							close.onclick = function () {
+								var n = document.getElementById("err-note");
+								if (n) n.remove();
+							};
+							el.appendChild(close);
+							el.appendChild(document.createElement("span"));
+							document.body.appendChild(el);
+						}
+						el.lastChild.textContent =
+							"出了点问题，已记录" +
+							(cnt > 1 ? "（本页第 " + cnt + " 次）" : "") +
+							"；要看详情在地址栏加 ?debug=1";
+					}
+					function show(err) {
+						var msg = String((err && err.stack) || err).slice(0, 800);
+						if (debugOn()) {
+							dump(msg);
+						} else {
+							show.n = (show.n || 0) + 1;
+							note(show.n);
+						}
+						// 无论哪种呈现都上报服务端日志；同一页面连续报错限流（防刷日志）
+						if (show.sent >= 20) return;
+						show.sent = (show.sent || 0) + 1;
+						try {
+							fetch("/api/log-error", {
+								method: "POST",
+								headers: { "Content-Type": "application/json" },
+								body: JSON.stringify({ source: location.pathname, message: msg })
+							}).catch(function () {});
+						} catch (e) {}
+					}
+					window.addEventListener("error", function (e) {
+						show(e.error || e.message);
+					});
+					window.addEventListener("unhandledrejection", function (e) {
+						show(e.reason);
+					});
+				})();
+			</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover" class="bg-bg text-txt">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

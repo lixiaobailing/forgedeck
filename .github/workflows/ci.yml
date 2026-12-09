@@ -1,0 +1,52 @@
+# ForgeDeck - CI gate (quality + desensitization scan + dependency audit)
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      # 开4：纯函数单测（零依赖，node:test + 类型剥离）+ 演示模式冒烟探针
+      - run: npm run test:unit
+      - run: npm run test:smoke
+
+  hygiene:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Desensitization scan
+        env:
+          DENYLIST: ${{ secrets.DENYLIST_REGEX }}
+        run: |
+          # 默认只拦通用私网/本机路径特征；项目专属黑名单放 secret DENYLIST_REGEX
+          #（secret 不入公开仓，避免把要隐藏的词本身公开）
+          PATTERN='192\.168\.|10\.[0-9]+\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.|C:\\Users\\'
+          if [ -n "$DENYLIST" ]; then PATTERN="$DENYLIST"; fi
+          if grep -rniE "$PATTERN" src astrbot_plugin_portal static tests docker-compose.yml Dockerfile .env.example README.md; then
+            echo "::error::Desensitization scan found matches - remove before merging"
+            exit 1
+          fi
+          echo "scan clean"
+
+  audit:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm audit --omit=dev --audit-level=high

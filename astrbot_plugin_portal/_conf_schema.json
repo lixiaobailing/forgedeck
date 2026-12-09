@@ -1,0 +1,27 @@
+{
+	"portal_url": {
+		"description": "ForgeDeck 门户地址（如 https://portal.example.com，填你的部署地址）",
+		"type": "string",
+		"default": "http://localhost:8200"
+	},
+	"portal_token": {
+		"description": "门户 Bearer token（与部署 .env 的 PORTAL_API_TOKEN 一致）",
+		"type": "string",
+		"default": ""
+	},
+	"broadcast_session": {
+		"description": "主动播报目标（unified_msg_origin，留空=关闭事件播报与每日摘要）",
+		"type": "string",
+		"default": ""
+	},
+	"digest_hour": {
+		"description": "每日摘要推送时间（小时，0-23）",
+		"type": "int",
+		"default": 9
+	},
+	"default_project": {
+		"description": "建单不带 @项目 时的默认项目 id（在门户设置→项目管理里查看）",
+		"type": "string",
+		"default": ""
+	}
+}

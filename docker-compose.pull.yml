@@ -1,0 +1,36 @@
+# ── ForgeDeck · 拉取式部署（推荐生产使用）─────────────────────────
+# 与 docker-compose.yml 的区别：不带 build，镜像来自 GHCR。
+# 用法：
+#   cp .env.example .env   # 填好配置
+#   docker compose -f docker-compose.pull.yml --env-file .env pull && \
+#   docker compose -f docker-compose.pull.yml --env-file .env up -d
+#
+# 升级：把下面的 tag 改成新版本号，再执行上面两条。
+# 锁版本：保持 tag 不动即可（不要用 latest，避免意外升级）。
+# 回滚：把 tag 改回上一个版本号再 up -d；数据层回滚用每日备份
+#       （data/backups + 设置页「备份与恢复」）。
+services:
+  ai-portal:
+    image: ghcr.io/lixiaobailing/forgedeck:v1.1.0 # ← 升级/回滚只改这里
+    container_name: forgedeck
+    restart: unless-stopped
+    # 容器运行身份：默认 node（非 root）。对数据卷有额外管控的 NAS 系统，
+    # 非 root 容器读不到 PORTAL_DATA_HOST_DIR 里的日报数据，需要时填 root（见 docker-compose.yml 注释）
+    user: ${PORTAL_RUN_USER:-node}
+    ports:
+      - "8200:8200"
+    environment:
+      # 请求体上限：adapter-node 6 默认 512K，会把备份恢复的上传包直接挡在应用之前
+      - BODY_SIZE_LIMIT=${BODY_SIZE_LIMIT:-200M}
+    env_file:
+      - .env
+    # 反代部署时在 .env 里配置 ORIGIN / PROTOCOL_HEADER / HOST_HEADER / XFF_DEPTH
+    #（见 docs/reverse-proxy.md；漏配会导致写操作被 Origin 校验 403）
+    # .env 里的全部变量（含 TZ / PORTAL_WEBHOOK_SECRET）经 env_file 直接注入容器
+    volumes:
+      # 日报数据目录：在 .env 配 PORTAL_DATA_HOST_DIR（宿主机上放 usage.sqlite /
+      # qwen_plan.json / reports/Token使用日报 的目录）；不配则挂空目录，Token 模块整块关闭
+      - ${PORTAL_DATA_HOST_DIR:-./report}:/data/report:ro
+      - ai-portal-data:/app/data
+volumes:
+  ai-portal-data:

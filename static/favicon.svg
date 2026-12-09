@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+	<rect x="2" y="2" width="28" height="28" rx="7" fill="#16181c" />
+	<rect x="2" y="2" width="28" height="28" rx="7" fill="none" stroke="#2b3140" stroke-width="1.5" />
+	<text x="16" y="21" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#8ab4ff">AI</text>
+</svg>

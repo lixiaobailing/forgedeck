@@ -1,0 +1,590 @@
+@import "tailwindcss";
+
+/* ── 移动端基础：可点击目标不小于 32px（触控友好），文字不因横屏放大 ── */
+@layer base {
+	html {
+		-webkit-text-size-adjust: 100%;
+		text-size-adjust: 100%;
+		/* 关闭 iOS 双击缩放误触（配合 viewport touch-action） */
+		-webkit-tap-highlight-color: transparent;
+	}
+	@media (max-width: 767.98px) {
+		/* 手机端去掉横向橡皮筋留白，滚动容器统一由页面承担 */
+		body {
+			overflow-x: hidden;
+		}
+	}
+}
+
+@theme {
+  --color-bg: #0b0d10;
+  --color-panel: #16181c;
+  --color-panel2: #12151a;
+  --color-line: #232830;
+  --color-line2: #262b33;
+  --color-txt: #e8ebf0;
+  --color-txt2: #b7bfc9;
+  /* 弱化色提亮到 WCAG AA 以上（美术清单 §3.1：mut2 3.68:1 → 4.9:1） */
+  --color-mut: #9aa2af;
+  --color-mut2: #7f8794;
+  --color-acc: #8ab4ff;
+  /* ── 语义色（状态徽标三级体系，深色主题用亮版文字；美术清单 §7）── */
+  --color-warn: #fbbf24; /* 待拍板 */
+  --color-danger: #f87171; /* 升级 / 超期 */
+  --color-stall: #fb923c; /* 停滞 */
+  --color-doing: #60a5fa; /* 进行中 */
+  --color-todo: #a78bfa; /* 待认领 */
+  --color-done: #34d399; /* 已完成 */
+  --color-hold: #94a3b8; /* 挂起 */
+  /* 代码块底色走变量（浅色主题不再发黑） */
+  --color-code-bg: #0d1014;
+  --color-code-inline: rgb(255 255 255 / 0.08);
+  /* ── 字号档（美术清单 §2：全站 7 档，禁止 8~10px 任意值）──
+     用 fd- 前缀避免与 Tailwind 默认 text-xs/lg 混淆 */
+  --text-fd-xs: 11px;
+  --text-fd-sm: 12px;
+  --text-fd-base: 13px;
+  --text-fd-md: 15px;
+  --text-fd-lg: 18px;
+  --text-fd-xl: 24px;
+  --text-fd-2xl: 32px;
+  --font-sans: "Segoe UI", "Microsoft YaHei", sans-serif;
+  /* ── 动效 token（统一缓动与时长；只允许动 transform / opacity / filter）── */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --dur-1: 120ms; /* hover / 颜色 / 透明度 */
+  --dur-2: 180ms; /* popover / 面板 / toast */
+  --dur-3: 240ms; /* 抽屉 / 弹窗 */
+  --dur-4: 320ms; /* 路由 / 大面积内容 */
+}
+
+/* ── 浅色主题（数据主题属性切换，偏好存 user_prefs 的 theme）────────
+   首轮口径：语义色（bg-acc/10、text-red-300 等跟随变量 / Tailwind 色板的）自动适配；
+   bg-white/α 这类微透明叠层在浅色下会偏淡——分批替换为 var 叠层，不影响可读性。 ── */
+[data-theme="light"] {
+  --color-bg: #f2f4f8;
+  --color-panel: #ffffff;
+  --color-panel2: #eef1f6;
+  --color-line: #dce1e9;
+  --color-line2: #d0d7e1;
+  --color-txt: #1a2230;
+  --color-txt2: #333d4a;
+  --color-mut: #5a6472;
+  --color-mut2: #88919e;
+  --color-acc: #2f6bd8;
+  /* 语义色浅色版：暗版文字 + 更浅的底（徽标透明度在使用处统一 +4%） */
+  --color-warn: #b45309;
+  --color-danger: #dc2626;
+  --color-stall: #ea580c;
+  --color-doing: #2563eb;
+  --color-todo: #7c3aed;
+  --color-done: #059669;
+  --color-hold: #64748b;
+  --color-code-bg: #f6f8fa;
+  --color-code-inline: rgb(0 0 0 / 0.06);
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-txt);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ── 焦点描边：鼠标点击不出现白圈（避免“半选中中间态”的观感），
+      键盘 Tab 导航仍保留主题色可达圈 ── */
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-acc) 45%, transparent);
+  outline-offset: 1px;
+}
+
+/* ── Markdown 渲染区（工单正文 / 评论共用）：marked + DOMPurify 输出 ── */
+.md-body {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.md-body > :first-child {
+  margin-top: 0;
+}
+.md-body > :last-child {
+  margin-bottom: 0;
+}
+.md-body p {
+  margin: 0.45em 0;
+}
+.md-body h1,
+.md-body h2,
+.md-body h3,
+.md-body h4 {
+  margin: 1em 0 0.45em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.md-body h1 {
+  font-size: 1.2em;
+}
+.md-body h2 {
+  font-size: 1.1em;
+}
+.md-body h3,
+.md-body h4 {
+  font-size: 1em;
+}
+.md-body strong {
+  font-weight: 600;
+  color: var(--color-txt);
+}
+.md-body em {
+  font-style: italic;
+}
+.md-body ul,
+.md-body ol {
+  margin: 0.4em 0;
+  padding-left: 1.5em;
+}
+.md-body ul {
+  list-style: disc;
+}
+.md-body ol {
+  list-style: decimal;
+}
+.md-body li {
+  margin: 0.2em 0;
+}
+.md-body li > ul,
+.md-body li > ol {
+  margin: 0.1em 0;
+}
+.md-body ul ul {
+  list-style: circle;
+}
+.md-body ul ul ul {
+  list-style: square;
+}
+.md-body blockquote {
+  margin: 0.5em 0;
+  padding: 0.2em 0.9em;
+  border-left: 3px solid var(--color-line2);
+  color: var(--color-mut);
+}
+.md-body code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--color-code-inline);
+  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+  font-size: 0.9em;
+  color: var(--color-acc);
+}
+.md-body pre {
+  margin: 0.55em 0;
+  padding: 0.7em 0.9em;
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-code-bg);
+}
+.md-body pre code {
+  padding: 0;
+  background: none;
+  color: var(--color-txt2);
+  font-size: 0.86em;
+  line-height: 1.55;
+}
+.md-body a {
+  color: var(--color-acc);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.md-body a:hover {
+  text-decoration: none;
+}
+.md-body hr {
+  margin: 0.9em 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+.md-body table {
+  display: block;
+  margin: 0.55em 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.94em;
+}
+.md-body th,
+.md-body td {
+  padding: 0.3em 0.7em;
+  border: 1px solid var(--color-line);
+  text-align: left;
+}
+.md-body th {
+  background: rgb(255 255 255 / 0.04);
+  font-weight: 600;
+}
+.md-body img {
+  max-width: 100%;
+  border-radius: 6px;
+}
+.md-body input[type="checkbox"] {
+  margin-right: 0.35em;
+  vertical-align: -0.1em;
+}
+.md-body li:has(> input[type="checkbox"]) {
+  list-style: none;
+  margin-left: -1.3em;
+}
+
+/* ── 触控：粗滚动条只在鼠标设备出现；手机端滚动条细且不占布局 ── */
+@media (pointer: coarse) {
+	* {
+		scrollbar-width: thin;
+	}
+}
+
+/* ── 思源导出 Markdown 的特有语法（门户内阅读用）────────────────
+   思源 kramdown 行内属性 {: …}、块引用 ((id "text"))、嵌入 {{…}} 已在
+   服务端预处理成标准 Markdown；这里只负责表格 / 图片在窄屏下的表现。 */
+.sy-body {
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.sy-body > :first-child {
+  margin-top: 0;
+}
+.sy-body h1,
+.sy-body h2,
+.sy-body h3,
+.sy-body h4 {
+  margin: 1.1em 0 0.45em;
+  font-weight: 600;
+  line-height: 1.35;
+  scroll-margin-top: 12px;
+}
+.sy-body h1 {
+  font-size: 1.35em;
+  border-bottom: 1px solid var(--color-line);
+  padding-bottom: 0.25em;
+}
+.sy-body h2 {
+  font-size: 1.18em;
+}
+.sy-body h3,
+.sy-body h4 {
+  font-size: 1.02em;
+}
+.sy-body pre {
+  margin: 0.7em 0;
+  padding: 0.8em 1em;
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: #0d1014;
+  font-size: 0.86em;
+  line-height: 1.55;
+}
+.sy-body code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.08);
+  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+  font-size: 0.9em;
+  color: var(--color-acc);
+}
+.sy-body pre code {
+  padding: 0;
+  background: none;
+  color: var(--color-txt2);
+}
+.sy-body a {
+  color: var(--color-acc);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sy-body table {
+  display: block;
+  margin: 0.6em 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.94em;
+}
+.sy-body th,
+.sy-body td {
+  padding: 0.35em 0.7em;
+  border: 1px solid var(--color-line);
+  text-align: left;
+}
+.sy-body th {
+  background: rgb(255 255 255 / 0.04);
+}
+.sy-body img {
+  max-width: 100%;
+  border-radius: 6px;
+}
+.sy-body blockquote {
+  margin: 0.6em 0;
+  padding: 0.25em 0.9em;
+  border-left: 3px solid var(--color-line2);
+  color: var(--color-mut);
+}
+.sy-body ul,
+.sy-body ol {
+  padding-left: 1.5em;
+}
+.sy-body li > ul,
+.sy-body li > ol {
+  margin: 0.1em 0;
+}
+.sy-body ul {
+  list-style: disc;
+}
+.sy-body ol {
+  list-style: decimal;
+}
+.sy-body p {
+  margin: 0.45em 0;
+}
+.sy-body hr {
+  margin: 0.9em 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+.sy-body input[type="checkbox"] {
+  margin-right: 0.35em;
+  vertical-align: -0.1em;
+}
+.sy-body li:has(> input[type="checkbox"]) {
+  list-style: none;
+  margin-left: -1.3em;
+}
+.sy-body mark {
+  background: rgb(252 211 77 / 0.35);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.sy-body .sy-ref {
+  color: var(--color-acc);
+  border-bottom: 1px dashed color-mix(in srgb, var(--color-acc) 50%, transparent);
+  cursor: pointer;
+}
+.sy-body .sy-ref:hover {
+  border-bottom-style: solid;
+}
+.sy-body .sy-callout {
+  margin: 0.7em 0;
+  padding: 0.6em 0.9em;
+  border-left: 3px solid var(--color-acc);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--color-acc) 8%, transparent);
+}
+.sy-body .sy-callout > :last-child {
+  margin-bottom: 0;
+}
+.sy-body .sy-embed-hint {
+  margin: 0.6em 0;
+  padding: 0.5em 0.8em;
+  border: 1px dashed var(--color-line2);
+  border-radius: 8px;
+  color: var(--color-mut);
+  font-size: 0.9em;
+}
+.sy-body .sy-embed-hint .sy-ref {
+	border-bottom: none;
+}
+
+/* ── 阅读增强（工单正文 / 评论 / 文档抽屉 / 思源面板共用）──────────────
+   enhanceHtml() 把 <pre> 包进 .code-block 并放入「复制」按钮：
+   按钮相对外层定位（不随代码横向滚动），悬停代码块时出现；触控端常显。
+   图片由委托点击打开灯箱，鼠标悬停给「可放大」提示。 */
+.md-body .code-block,
+.sy-body .code-block {
+	position: relative;
+}
+.md-body .code-block {
+	margin: 0.55em 0;
+}
+.sy-body .code-block {
+	margin: 0.7em 0;
+}
+.md-body .code-block > pre,
+.sy-body .code-block > pre {
+	margin: 0;
+}
+.code-copy {
+	position: absolute;
+	top: 5px;
+	right: 6px;
+	z-index: 1;
+	padding: 1px 8px;
+	border: 1px solid var(--color-line2);
+	border-radius: 6px;
+	background: var(--color-panel);
+	color: var(--color-mut);
+	font-size: 11px;
+	line-height: 1.6;
+	opacity: 0;
+	cursor: pointer;
+	transition:
+		opacity 0.15s,
+		color 0.15s,
+		border-color 0.15s;
+}
+.code-block:hover .code-copy,
+.code-copy:focus-visible,
+.code-copy[data-done] {
+	opacity: 1;
+}
+.code-copy:hover {
+	border-color: color-mix(in srgb, var(--color-acc) 40%, transparent);
+	color: var(--color-txt);
+}
+.code-copy[data-done] {
+	color: var(--color-acc);
+}
+@media (hover: none) {
+	.code-copy {
+		opacity: 1;
+	}
+}
+.md-body img,
+.sy-body img {
+	cursor: zoom-in;
+}
+
+/* ── 主按钮体系（美术清单 §4）：实心主按钮，全站最重要的操作专用 ──
+   用法：class="btn-primary"（配 Disabled 时 opacity 走 disabled:opacity-50） */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  background: var(--color-acc);
+  color: var(--color-bg);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: filter 0.15s, opacity 0.15s;
+}
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary:active {
+  transform: scale(0.98);
+}
+.btn-primary.btn-amber {
+  background: var(--color-warn);
+  color: #1a1206;
+}
+
+/* ── 状态徽标三级体系（美术清单 §1.1）：语义形状图标统一用 currentColor ──
+   .fd-badge 基础规格 + 三档修饰类；语义色由使用处按状态给（bg-/text-/border-） */
+.fd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: var(--text-fd-sm);
+  font-weight: 600;
+  line-height: 1;
+  min-height: 22px;
+}
+.fd-badge svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.fd-badge-l3 {
+  font-weight: 700;
+}
+.fd-badge-l2 {
+  font-weight: 600;
+}
+.fd-badge-l1 {
+  font-weight: 600;
+}
+
+/* ── 手机端小字号下限：手机不做根节点缩放，小字中文偏小 → 统一抬到 11px ──
+   （未分层样式优先于 Tailwind 的 utilities 层） */
+@media (max-width: 767.98px) {
+	.text-\[10px\],
+	.text-fd-xs {
+		font-size: 11px;
+	}
+	.text-\[11px\] {
+		font-size: 12px;
+	}
+}
+
+/* ── 入场淡入（列表 / 面板挂载时一次性；只动 opacity / transform）── */
+.fd-in {
+	animation: fd-in var(--dur-3) var(--ease-out) both;
+}
+@keyframes fd-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* ── 拖拽落点提示：卡片外圈流光（conic 渐变 + mask 只留边框，不触发重排）──
+   用独立空元素承载（.fd-ring 直接加在元素上），避免与卡片自带的 before/after 落点线抢同一个伪元素 */
+@property --fd-a {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
+.fd-ring {
+	position: absolute;
+	inset: 0;
+	padding: 1.5px;
+	background: conic-gradient(from var(--fd-a), transparent 0 70%, var(--color-acc) 100%);
+	-webkit-mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
+	mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask-composite: exclude;
+	animation: fd-spin 1.4s linear infinite;
+	pointer-events: none;
+}
+@keyframes fd-spin {
+	to {
+		--fd-a: 360deg;
+	}
+}
+
+/* ── 用户在设置里关闭动效：与系统 reduced-motion 等效，全站静止 ── */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+	animation-duration: 0.01ms !important;
+	transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

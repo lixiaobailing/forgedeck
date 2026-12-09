@@ -1,0 +1,13 @@
+node_modules/
+build/
+.svelte-kit/
+data/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+__pycache__/
+tests/.tmp/
+tests/.tmp-smoke/

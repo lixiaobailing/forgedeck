@@ -1,0 +1,14 @@
+node_modules
+build
+.svelte-kit
+.git
+data/
+.env
+.env.*
+astrbot_plugin_portal
+tests
+*.log
+*.db
+*.sqlite
+.DS_Store
+Thumbs.db

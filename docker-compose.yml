@@ -1,0 +1,82 @@
+# ── ForgeDeck · 自托管部署 ────────────────────────────────────────
+# 用法：docker compose --env-file .env up -d --build
+# 所有私有值（地址/组织/令牌）都放 .env，本文件不含任何环境专属配置。
+services:
+  ai-portal:
+    build: .
+    image: forgedeck:latest
+    container_name: forgedeck
+    restart: unless-stopped
+    # 容器运行身份：默认镜像里的 node（非 root，安全基线）。
+    # 部分 NAS 系统对数据目录另有一层管控，非 root 容器连按完整路径读文件都被拒
+    # （目录 777、uid 与宿主一致都没用），此时日报数据挂进来也读不到——填 root 临时绕过。
+    # 代价：这期间 /app/data 里新建的文件属主是 root，日后改回 node 前要先
+    # chown -R node:node 数据卷（见部署说明「运3」）。
+    user: ${PORTAL_RUN_USER:-node}
+    ports:
+      - "8200:8200"
+    environment:
+      - PORT=8200
+      - HOST=0.0.0.0
+      # 请求体上限：adapter-node 6 默认 512K，会把备份恢复的上传包直接挡在应用之前
+      - BODY_SIZE_LIMIT=${BODY_SIZE_LIMIT:-200M}
+      # 容器时区（缺9）：备份 04:10 / docs 同步 04:30 / 「今日用量」的日界都按它算
+      - TZ=${TZ:-Asia/Shanghai}
+      # ── Gitea（必需：工单单源与登录）──
+      - GITEA_BASE=${GITEA_BASE}
+      - GITEA_ORG=${GITEA_ORG}
+      # 默认仓库（外链/建单兜底）与文档回退仓列表（逗号分隔；可为空）
+      - GITEA_DEFAULT_REPO=${GITEA_DEFAULT_REPO:-}
+      - GITEA_FALLBACK_REPOS=${GITEA_FALLBACK_REPOS:-}
+      # 制作人 Gitea 令牌（工单读写展示）；缺失时工单区降级为只读
+      - GITEA_TOKEN=${GITEA_TOKEN}
+      # ── 可选：知识库（思源笔记）——不配即整模块关闭 ──
+      - SIYUAN_HOST=${SIYUAN_HOST:-}
+      - SIYUAN_TOKEN=${SIYUAN_TOKEN:-}
+      - SIYUAN_DEFAULT_NOTEBOOK=${SIYUAN_DEFAULT_NOTEBOOK:-}
+      - SIYUAN_DOCS_NOTEBOOK=${SIYUAN_DOCS_NOTEBOOK:-}
+      - SIYUAN_DOCS_ROOT=${SIYUAN_DOCS_ROOT:-}
+      # docs → 思源镜像的项目映射（JSON：{"owner/repo":"目录名"}；不配则不镜像）
+      - SIYUAN_DOCS_MAP=${SIYUAN_DOCS_MAP:-}
+      # ── 可选：AI 用量统计（本机日报链路同步的数据目录）──
+      - PORTAL_DATA_DIR=${PORTAL_DATA_DIR:-/data/report}
+      - GLM_API_KEY=${GLM_API_KEY:-}
+      - GLM_API_KEY_2=${GLM_API_KEY_2:-}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - PROVIDER_CONFIG_PATH=${PROVIDER_CONFIG_PATH:-}
+      # ── 可选：机器人 / 自动化 ──
+      # 门户 API 鉴权（机器人 Bearer + Gitea webhook HMAC secret；未配下一项时兼作会话签名密钥）
+      - PORTAL_API_TOKEN=${PORTAL_API_TOKEN:-}
+      # webhook HMAC 独立密钥（可选；不配则与 Bearer 共用，见 .env.example 安6 注释）
+      - PORTAL_WEBHOOK_SECRET=${PORTAL_WEBHOOK_SECRET:-}
+      # 会话签名密钥（可选，≥16 字符）；三者都未配时首次启动自动生成随机密钥
+      - PORTAL_SESSION_SECRET=${PORTAL_SESSION_SECRET:-}
+      # Cookie Secure 三态：true（HTTPS 推荐）/ false（内网 HTTP）/ 留空 = auto
+      # auto 只认 x-forwarded-proto=https 或 ORIGIN=https://…，内网 http 直连不会误发 Secure Cookie
+      - PORTAL_COOKIE_SECURE=${PORTAL_COOKIE_SECURE:-}
+      # 机器通道写请求限流（次/分钟）
+      - PORTAL_MACHINE_RATE_LIMIT=${PORTAL_MACHINE_RATE_LIMIT:-120}
+      # 演示模式（只读夹具数据，无需 Gitea）
+      - DEMO_MODE=${DEMO_MODE:-}
+      # ── 反代 / HTTPS 部署（置于反向代理后时取消注释并填写，见 docs/reverse-proxy.md）──
+      # - ORIGIN=https://portal.example.com
+      # - PROTOCOL_HEADER=x-forwarded-proto
+      # - HOST_HEADER=x-forwarded-host
+      # - XFF_DEPTH=1
+      # 预算告警评论的 @ 对象（Gitea 账号）；机器 Bearer 的操作者账号
+      - PORTAL_ALERT_MENTION=${PORTAL_ALERT_MENTION:-}
+      - PORTAL_MACHINE_LOGIN=${PORTAL_MACHINE_LOGIN:-}
+      # 仓库白名单扩展（?repo= 只接受项目表 + 这里的仓库）
+      - PORTAL_EXTRA_REPOS=${PORTAL_EXTRA_REPOS:-}
+      # 只读模式：真实数据可见但不可写
+      - PORTAL_READ_ONLY=${PORTAL_READ_ONLY:-}
+    volumes:
+      # 日报数据目录（usage.sqlite / qwen_plan.json / 日报 HTML）。
+      # PORTAL_DATA_HOST_DIR = 宿主机上放这些文件的目录，在 .env 里配（例：/srv/portal-report-data）。
+      # 不配则挂到项目内的空 ./report：Token 模块（成本排行 / 水位 / 日报月报）自动整块关闭——
+      # 外部用户没有日报链路时就是这个状态，属预期降级，不是故障。
+      - ${PORTAL_DATA_HOST_DIR:-./report}:/data/report:ro
+      # 门户主存（事件流水 portal.db / 备份 / 日志）
+      - ai-portal-data:/app/data
+volumes:
+  ai-portal-data:
